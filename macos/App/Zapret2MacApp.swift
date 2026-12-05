@@ -207,6 +207,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         versionItem.target = self
         menu.addItem(versionItem)
         menu.addItem(.separator())
+        let more = NSMenuItem(title: "Другие программы PROXED SERVICE…", action: #selector(openMoreApps), keyEquivalent: "")
+        more.target = self
+        menu.addItem(more)
         let quit = NSMenuItem(title: "Выход", action: #selector(quitApp), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
@@ -333,6 +336,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func applyIfRunning() {
         // the running service notices the new choice by itself within ~2 seconds
+    }
+
+    @objc private func openMoreApps() {
+        if let url = URL(string: "https://github.com/ProxedService") { NSWorkspace.shared.open(url) }
     }
 
     @objc private func openLists() {
