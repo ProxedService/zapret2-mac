@@ -16,40 +16,67 @@ It bundles the official [zapret2](https://github.com/bol-van/zapret2) engine and
 2. Unzip it and move `Zapret2Mac.app` to the Applications folder.
 3. First launch: right-click the app → Open → Open.
    If macOS blocks it: System Settings → Privacy & Security → Open Anyway.
-4. A **Z** icon appears in the menu bar. Click it → Start → enter your Mac password.
+4. A **Z** icon appears in the menu bar. Click it → Start → enter your Mac password. That is it — from now on it runs by itself.
 
-A green **Z** means it is working. A grey crossed-out **Z** means it is off or paused.
+## How it works
+
+**Click "Start" once — after that everything runs by itself.** You do not need to keep the app open or turn anything on each time.
+
+1. After "Start", Zapret2Mac installs a small background service in macOS (a program that runs without a window). This needs your Mac password once.
+2. The service starts automatically every time your Mac starts — even if the Zapret2Mac menu bar icon is closed. The icon is only for seeing the status and changing settings.
+3. The service sends only traffic to the needed sites (YouTube, Discord and sites from the lists) through the zapret2 engine. The rest of your internet goes directly, as usual.
+4. **Turn on a full VPN** and the service pauses by itself and touches nothing. **Turn the VPN off** and it resumes by itself. Same when the network drops: once it is back, the service works again.
+5. **If the engine ever crashes**, a watchdog (a separate tiny process) removes the redirect within a fraction of a second so your internet never goes down. Then macOS restarts the service.
+6. Strategy changes and list edits apply by themselves within a couple of seconds — no restart needed.
+
+**Menu bar icon:** green **Z** — working; grey crossed-out **Z** — off, or paused because of a VPN.
+
+## Menu
+
+| Item | What it does |
+|---|---|
+| ● Working / ◐ Paused / ○ Off | Current state. "Paused: VPN is on, will resume" means the service is waiting for the VPN to be turned off |
+| Start / Stop | Turn the service on or off completely. After "Stop" it does not start with your Mac until you click "Start" again |
+| Choose strategy | The method used to get around throttling. Different ISPs need different strategies. Applies by itself in a couple of seconds |
+| Switch IPSet | `none` — only sites from the lists (default, fits most people); `loaded` — also IP ranges from a list (helps Discord voice and some games); `any` — every address (last resort if nothing else helps) |
+| Strategy test | The app tries every strategy, checks YouTube, Discord and other sites, and keeps the best one. 5–8 minutes, no password needed. Stop the test and the previous strategy comes back |
+| zapret2 engine: … | Engine version inside (information only) |
+| Open lists | Folder with your own site lists (see below) |
+| Open log | Service log — useful if something does not work |
+| Version … / update to … | When a new version is out, "update to …" appears here — one click |
+| More apps by PROXED SERVICE… | A page with our other apps and services |
+| Quit | Closes the icon. **The service keeps running** — click "Stop" to turn it off |
+
+(The app interface is currently in Russian; the menu items above are translated for reference.)
 
 ## If a site still does not open
 
-**Z** menu → Strategy test: the app tries every strategy, checks YouTube, Discord and other sites,
-and turns on the best one (5–8 minutes, no password needed).
-
-Or pick one by hand: Choose strategy → try another one (for example `general (ALT9)` or `general (SIMPLE FAKE)`).
-The strategy applies by itself in a couple of seconds.
+1. **Z** menu → Strategy test, and wait 5–8 minutes. This fixes most problems.
+2. Still not working — Choose strategy → try one by hand, for example `general (ALT9)` or `general (SIMPLE FAKE)`.
+3. A specific site does not open — add it to `list-general-user.txt` (see Lists).
+4. Discord voice or a game does not work — Switch IPSet → `loaded`.
 
 ## Lists
 
-**Z** menu → Open lists:
+**Z** menu → Open lists. One address per line; save the file and changes apply automatically.
 
 | File | Purpose |
 |---|---|
-| `list-general-user.txt` | your own sites that should be unblocked |
+| `list-general-user.txt` | your own sites that should be unblocked (for example `example.com`) |
 | `list-exclude-user.txt` | sites the app must not touch |
 | `bypass-user.txt` | IPs or domains the app never touches: your VPN servers, Telegram proxies, DNS |
 
-Changes apply automatically after you save the file.
-
 ## VPN, proxy and DNS compatibility
 
-- When a full VPN is on, the app pauses itself; when the VPN is off, it resumes.
-- It does not touch local traffic (localhost), the local network or popular DNS servers (1.1.1.1, 8.8.8.8, Yandex and others).
-- If it interferes with a proxy or VPN, add its address to `bypass-user.txt`.
+- Full VPN on — paused; off — resumes (see How it works).
+- Never touches local traffic (localhost), the local network, VPN tunnels or popular DNS servers (1.1.1.1, 8.8.8.8, Yandex and others).
+- If it interferes with a proxy or a split-tunnel VPN, add its address to `bypass-user.txt`.
 
 ## Updates
 
-GitHub Actions checks for new zapret2 and Flowseal releases and builds a new version.
-The app shows "update to …" in the menu — one click.
+- The app checks for updates every hour and when you open the menu. New version → "update to …" in the menu, one click.
+- Before installing, the update is verified: checksum, code signature and a build for both Apple Silicon and Intel.
+- New versions are built automatically when a new zapret2 engine or new Flowseal strategies are released.
 
 ## Limitations
 
