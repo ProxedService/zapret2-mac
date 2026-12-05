@@ -86,4 +86,13 @@ git clone --branch v2.1 https://github.com/LuaJIT/LuaJIT deps/luajit
 
 ---
 
-Сделано командой [PROXED SERVICE](https://github.com/ProxedService).
+## Другие проекты PROXED SERVICE
+
+Пригодилась программа? Поставьте ⭐ — так её найдут другие. А ещё у нас есть:
+
+- ⛊ **PROXED FREEDOM** — интернет без границ: мессенджеры, видео и сайты работают как надо на телефоне, компьютере и ТВ. [Бот](https://t.me/proxed_vpn_bot) · [Сайт](https://web.hotcloud.space)
+- 🪼 **TELEGRAM PROXY** — Telegram снова открывается и работает быстро, подключение в одно нажатие. [Бот](https://t.me/proxed_service_bot) · [Сайт](https://tgpanel.hotcloud.space)
+- 🖥 **PROXED CLEAN TV** — убирает рекламу с телевизора Android TV и Google TV. [Сайт](https://cleantv.hotcloud.space)
+- 🆓 **[GamePing](https://github.com/ProxedService/gameping-mac)** — ещё одна бесплатная программа для Mac.
+
+Все проекты: [github.com/ProxedService](https://github.com/ProxedService)
