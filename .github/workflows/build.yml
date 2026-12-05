@@ -2,6 +2,7 @@ name: build
 
 # Every 6 hours: take the latest official zapret2 release and the latest Flowseal strategies,
 # build Zapret2Mac and publish a release. Nothing new upstream -> nothing happens.
+# Changes to the app itself are released by hand: Actions -> build -> Run workflow.
 on:
   schedule:
     - cron: '17 */6 * * *'
@@ -11,9 +12,10 @@ on:
         description: 'Build even if nothing changed'
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths: ['macos/**', 'scripts/**', 'VERSION', '.github/workflows/build.yml']
+      version:
+        description: 'Exact version number (empty = next automatic, e.g. 1.0.1)'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -35,7 +37,11 @@ jobs:
         run: |
           Z2=$(gh release view -R bol-van/zapret2 --json tagName -q .tagName)
           FS=$(gh release view -R Flowseal/zapret-discord-youtube --json tagName -q .tagName)
-          APP=$(git rev-parse HEAD:macos HEAD:scripts HEAD:VERSION | shasum | cut -c1-10)
+          # app code counts only for hand-started builds; scheduled runs react to upstream only
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            APP=$(gh release view -R "$GITHUB_REPOSITORY" --json body -q .body 2>/dev/null | sed -n 's/.* app=\([0-9a-f]*\)$/\1/p' | head -1)
+          fi
+          [ -n "${APP:-}" ] || APP=$(git rev-parse HEAD:macos HEAD:scripts HEAD:VERSION | shasum | cut -c1-10)
           KEY="z2=$Z2 flowseal=$FS app=$APP"
           LAST=$(gh release view -R "$GITHUB_REPOSITORY" --json body -q .body 2>/dev/null | sed -n 's/.*build-key: \(.*\)$/\1/p' | head -1 || true)
           echo "new:  $KEY"
@@ -48,7 +54,7 @@ jobs:
             BASE=$(tr -d '[:space:]' < VERSION)
             LAST_N=$(gh release list -R "$GITHUB_REPOSITORY" -L 200 --json tagName -q '.[].tagName' \
               | sed -n "s/^v${BASE//./\\.}\.\([0-9][0-9]*\)$/\1/p" | sort -n | tail -1)
-            echo "version=$BASE.$(( ${LAST_N:-0} + 1 ))"
+            if [ -n "${{ inputs.version }}" ]; then echo "version=${{ inputs.version }}"; else echo "version=$BASE.$(( ${LAST_N:-0} + 1 ))"; fi
           } >> "$GITHUB_OUTPUT"
 
       - name: Get sources
