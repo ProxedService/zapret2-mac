@@ -3,6 +3,10 @@ import CryptoKit
 import Foundation
 import Security
 
+// Interface language: Russian if macOS is in Russian, otherwise English
+private let isRussian = Locale.preferredLanguages.first?.hasPrefix("ru") ?? false
+private func L(_ ru: String, _ en: String) -> String { isRussian ? ru : en }
+
 @_silgen_name("AuthorizationExecuteWithPrivileges")
 private func executeWithPrivileges(
     _ authorization: AuthorizationRef,
@@ -161,11 +165,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusLine.isEnabled = false
         menu.addItem(statusLine)
         menu.addItem(.separator())
-        startStopItem = NSMenuItem(title: "Запустить", action: #selector(toggleService), keyEquivalent: "")
+        startStopItem = NSMenuItem(title: L("Запустить", "Start"), action: #selector(toggleService), keyEquivalent: "")
         startStopItem.target = self
         menu.addItem(startStopItem)
 
-        let strategyRoot = NSMenuItem(title: "Выбор стратегии", action: nil, keyEquivalent: "")
+        let strategyRoot = NSMenuItem(title: L("Выбор стратегии", "Choose strategy"), action: nil, keyEquivalent: "")
         let strategyMenu = NSMenu()
         for strategy in strategies {
             let item = NSMenuItem(title: strategy.name, action: #selector(selectStrategy(_:)), keyEquivalent: "")
@@ -177,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         strategyRoot.submenu = strategyMenu
         menu.addItem(strategyRoot)
 
-        let ipsetRoot = NSMenuItem(title: "Переключить IPSet", action: nil, keyEquivalent: "")
+        let ipsetRoot = NSMenuItem(title: L("Переключить IPSet", "Switch IPSet"), action: nil, keyEquivalent: "")
         let ipsetMenu = NSMenu()
         for mode in ["none", "loaded", "any"] {
             let item = NSMenuItem(title: mode, action: #selector(selectIPSet(_:)), keyEquivalent: "")
@@ -190,16 +194,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(ipsetRoot)
 
         menu.addItem(.separator())
-        testItem = NSMenuItem(title: "Тест стратегий", action: #selector(testStrategies), keyEquivalent: "")
+        testItem = NSMenuItem(title: L("Тест стратегий", "Strategy test"), action: #selector(testStrategies), keyEquivalent: "")
         testItem.target = self
         menu.addItem(testItem)
         let engineItem = NSMenuItem(title: engineTitle, action: nil, keyEquivalent: "")
         engineItem.isEnabled = false
         menu.addItem(engineItem)
-        let openLists = NSMenuItem(title: "Открыть списки", action: #selector(openLists), keyEquivalent: "")
+        let openLists = NSMenuItem(title: L("Открыть списки", "Open lists"), action: #selector(openLists), keyEquivalent: "")
         openLists.target = self
         menu.addItem(openLists)
-        let openLog = NSMenuItem(title: "Открыть журнал", action: #selector(openLog), keyEquivalent: "")
+        let openLog = NSMenuItem(title: L("Открыть журнал", "Open log"), action: #selector(openLog), keyEquivalent: "")
         openLog.target = self
         menu.addItem(openLog)
         menu.addItem(.separator())
@@ -207,10 +211,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         versionItem.target = self
         menu.addItem(versionItem)
         menu.addItem(.separator())
-        let more = NSMenuItem(title: "Другие программы PROXED SERVICE…", action: #selector(openMoreApps), keyEquivalent: "")
+        let more = NSMenuItem(title: L("Другие программы PROXED SERVICE…", "More apps by PROXED SERVICE…"), action: #selector(openMoreApps), keyEquivalent: "")
         more.target = self
         menu.addItem(more)
-        let quit = NSMenuItem(title: "Выход", action: #selector(quitApp), keyEquivalent: "q")
+        let quit = NSMenuItem(title: L("Выход", "Quit"), action: #selector(quitApp), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
     }
@@ -219,11 +223,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard statusItem != nil else { return }
         let running = isRunning()
         let paused = !running && serviceState() == "paused"
-        startStopItem.title = (running || paused) ? "Остановить" : "Запустить"
-        statusLine.title = running ? "● Работает" : paused ? "◐ Пауза: включён VPN, вернётся сама" : "○ Выключено"
+        startStopItem.title = (running || paused) ? L("Остановить", "Stop") : L("Запустить", "Start")
+        statusLine.title = running ? L("● Работает", "● Working") : paused ? L("◐ Пауза: включён VPN, вернётся сама", "◐ Paused: VPN is on, will resume by itself") : L("○ Выключено", "○ Off")
         statusItem.button?.image = statusIcon(running: running)
-        statusItem.button?.toolTip = running ? "Zapret2Mac работает"
-            : paused ? "Zapret2Mac на паузе: включён VPN" : "Zapret2Mac выключен"
+        statusItem.button?.toolTip = running ? L("Zapret2Mac работает", "Zapret2Mac is working")
+            : paused ? L("Zapret2Mac на паузе: включён VPN", "Zapret2Mac is paused: VPN is on") : L("Zapret2Mac выключен", "Zapret2Mac is off")
         let selectedStrategy = readState(from: dataRoot.appendingPathComponent("selected-strategy"))
         for item in strategyItems {
             item.state = item.representedObject as? String == selectedStrategy ? .on : .off
@@ -235,13 +239,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.isEnabled = !busy
         }
         startStopItem.isEnabled = !busy && !testing
-        testItem.title = testing ? (cancelTest ? "Остановка теста…" : "Остановить тест — \(testProgress)") : "Тест стратегий"
+        testItem.title = testing ? (cancelTest ? L("Остановка теста…", "Stopping test…") : L("Остановить тест — \(testProgress)", "Stop test — \(testProgress)")) : L("Тест стратегий", "Strategy test")
         testItem.isEnabled = !busy && !(testing && cancelTest)
         for item in strategyItems { item.isEnabled = item.isEnabled && !testing }
         if updating {
-            versionItem.title = "Установка обновления.."
+            versionItem.title = L("Установка обновления..", "Installing update…")
         } else if let release = availableRelease {
-            versionItem.title = "Версия \(currentVersion) — обновить до \(displayVersion(release.tagName))"
+            versionItem.title = L("Версия \(currentVersion) — обновить до \(displayVersion(release.tagName))", "Version \(currentVersion) — update to \(displayVersion(release.tagName))")
         } else {
             versionItem.title = versionTitle
         }
@@ -351,14 +355,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if fileManager.fileExists(atPath: log.path) {
             NSWorkspace.shared.open(log)
         } else {
-            showInformation("Журнала пока нет: служба ещё не запускалась.")
+            showInformation(L("Журнала пока нет: служба ещё не запускалась.", "No log yet: the service has not been started."))
         }
     }
 
     private var engineTitle: String {
         let file = payloadURL.appendingPathComponent("zapret2-version.txt")
         let version = (try? String(contentsOf: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "?"
-        return "Движок zapret2: \(version)"
+        return L("Движок zapret2: \(version)", "zapret2 engine: \(version)")
     }
 
     private var currentVersion: String {
@@ -366,7 +370,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private var versionTitle: String {
-        "Версия \(currentVersion)"
+        L("Версия \(currentVersion)", "Version \(currentVersion)")
     }
 
     private func displayVersion(_ version: String) -> String {
@@ -422,7 +426,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let target = Bundle.main.bundleURL.standardizedFileURL
         guard target.pathExtension == "app",
               !target.path.contains("/AppTranslocation/") else {
-            showError("Переместите Zapret2Mac.app из защищённой папки (например, в папку Applications) и запустите снова")
+            showError(L("Переместите Zapret2Mac.app из защищённой папки (например, в папку Applications) и запустите снова", "Move Zapret2Mac.app out of the protected folder (for example, to Applications) and launch it again"))
             return
         }
         updating = true
@@ -472,7 +476,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ].map(shellQuote).joined(separator: " ")) + " >\(shellQuote(log.path)) 2>&1 </dev/null &"
             let result = try executePrivileged(command: command)
             guard result.status == 0 else {
-                throw NSError(domain: "Zapret2Mac.Update", code: 2, userInfo: [NSLocalizedDescriptionKey: result.output.isEmpty ? "Не удалось запустить установку обновления" : result.output])
+                throw NSError(domain: "Zapret2Mac.Update", code: 2, userInfo: [NSLocalizedDescriptionKey: result.output.isEmpty ? L("Не удалось запустить установку обновления", "Could not start installing the update") : result.output])
             }
         } catch {
             try? fileManager.removeItem(at: workRoot)
@@ -485,7 +489,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let data = try Data(contentsOf: archive, options: .mappedIfSafe)
         let actual = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         guard actual.caseInsensitiveCompare(String(expected.dropFirst(7))) == .orderedSame else {
-            throw NSError(domain: "Zapret2Mac.Update", code: 3, userInfo: [NSLocalizedDescriptionKey: "Контрольная сумма обновления не совпала"])
+            throw NSError(domain: "Zapret2Mac.Update", code: 3, userInfo: [NSLocalizedDescriptionKey: L("Контрольная сумма обновления не совпала", "Update checksum does not match")])
         }
     }
 
@@ -495,14 +499,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
               bundle.bundleIdentifier == Bundle.main.bundleIdentifier,
               let bundledVersion = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
               displayVersion(bundledVersion) == self.bundledVersion(version) else {
-            throw NSError(domain: "Zapret2Mac.Update", code: 4, userInfo: [NSLocalizedDescriptionKey: "Архив релиза содержит неподходящую версию приложения"])
+            throw NSError(domain: "Zapret2Mac.Update", code: 4, userInfo: [NSLocalizedDescriptionKey: L("Архив релиза содержит неподходящую версию приложения", "The release archive contains a wrong app version")])
         }
         try runProcess("/usr/bin/codesign", arguments: ["--verify", "--deep", "--strict", app.path])
         // `lipo -verify_arch` is broken on macOS 27, so read the list of CPU types instead
         let executable = app.appendingPathComponent("Contents/MacOS/Zapret2Mac")
         let archs = try processOutput("/usr/bin/lipo", arguments: ["-archs", executable.path]).split(separator: " ").map(String.init)
         guard archs.contains("x86_64"), archs.contains("arm64") else {
-            throw NSError(domain: "Zapret2Mac.Update", code: 5, userInfo: [NSLocalizedDescriptionKey: "Обновление собрано не для всех типов Mac"])
+            throw NSError(domain: "Zapret2Mac.Update", code: 5, userInfo: [NSLocalizedDescriptionKey: L("Обновление собрано не для всех типов Mac", "The update is not built for all Mac types")])
         }
     }
 
@@ -531,7 +535,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard process.terminationStatus == 0 else {
             let data = errorPipe.fileHandleForReading.readDataToEndOfFile()
             let message = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
-            throw NSError(domain: "Zapret2Mac.Update", code: Int(process.terminationStatus), userInfo: [NSLocalizedDescriptionKey: message?.isEmpty == false ? message! : "Проверка обновления не пройдена"])
+            throw NSError(domain: "Zapret2Mac.Update", code: Int(process.terminationStatus), userInfo: [NSLocalizedDescriptionKey: message?.isEmpty == false ? message! : L("Проверка обновления не пройдена", "Update verification failed")])
         }
     }
 
@@ -589,18 +593,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         guard isRunning() else {
             showInformation(serviceState() == "paused"
-                ? "Сейчас включён VPN, Zapret2Mac на паузе. Выключите VPN и запустите тест снова."
-                : "Сначала нажмите «Запустить», потом запускайте тест.")
+                ? L("Сейчас включён VPN, Zapret2Mac на паузе. Выключите VPN и запустите тест снова.", "A VPN is on, so Zapret2Mac is paused. Turn the VPN off and run the test again.")
+                : L("Сначала нажмите «Запустить», потом запускайте тест.", "Click “Start” first, then run the test."))
             return
         }
         let targets = loadTargets()
-        guard !targets.isEmpty else { showError("Не найден список сайтов для теста"); return }
+        guard !targets.isEmpty else { showError(L("Не найден список сайтов для теста", "Test site list not found")); return }
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Тест стратегий"
-        alert.informativeText = "Zapret2Mac по очереди включит все \(strategies.count) стратегий и проверит \(targets.count) сайтов (YouTube, Discord и другие). Это займёт 5–8 минут. Пароль не нужен.\n\nВ конце будет выбрана лучшая стратегия. Повторное нажатие на пункт меню остановит тест."
-        alert.addButton(withTitle: "Запустить")
-        alert.addButton(withTitle: "Отмена")
+        alert.messageText = L("Тест стратегий", "Strategy test")
+        alert.informativeText = L("Zapret2Mac по очереди включит все \(strategies.count) стратегий и проверит \(targets.count) сайтов (YouTube, Discord и другие). Это займёт 5–8 минут. Пароль не нужен.\n\nВ конце будет выбрана лучшая стратегия. Повторное нажатие на пункт меню остановит тест.", "Zapret2Mac will turn on all \(strategies.count) strategies one by one and check \(targets.count) sites (YouTube, Discord and others). This takes 5–8 minutes. No password needed.\n\nThe best strategy is selected at the end. Click the menu item again to stop the test.")
+        alert.addButton(withTitle: L("Запустить", "Start"))
+        alert.addButton(withTitle: L("Отмена", "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
 
         let selectedFile = dataRoot.appendingPathComponent("selected-strategy")
@@ -631,7 +635,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         if self.serviceRestarts() > before { applied = true; break }
                     }
                     if !applied {
-                        problem = self.serviceState() == "paused" ? "Включился VPN — тест остановлен." : "Служба не перезапустилась со стратегией \(strategy.name)."
+                        problem = self.serviceState() == "paused" ? L("Включился VPN — тест остановлен.", "A VPN was turned on — test stopped.") : L("Служба не перезапустилась со стратегией \(strategy.name).", "The service did not restart with strategy \(strategy.name).")
                         break
                     }
                     Thread.sleep(forTimeInterval: 1)
@@ -653,11 +657,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let best = (cancelled || problem != nil) ? nil : ranked.first
             try? self.writeState(best?.id ?? (original.isEmpty ? "general" : original), to: selectedFile)
 
-            var report = "Тест стратегий Zapret2Mac — \(Date())\n"
-            if let best { report += "Лучшая: \(best.name) — открылось \(best.ok) из \(best.total)\n" }
-            if cancelled { report += "Тест остановлен, возвращена прежняя стратегия.\n" }
+            var report = L("Тест стратегий Zapret2Mac — \(Date())\n", "Zapret2Mac strategy test — \(Date())\n")
+            if let best { report += L("Лучшая: \(best.name) — открылось \(best.ok) из \(best.total)\n", "Best: \(best.name) — opened \(best.ok) of \(best.total)\n") }
+            if cancelled { report += L("Тест остановлен, возвращена прежняя стратегия.\n", "Test stopped, previous strategy restored.\n") }
             if let problem { report += problem + "\n" }
-            report += "\nМесто  Стратегия                       Открылось  Время   Не открылось\n"
+            report += L("\nМесто  Стратегия                       Открылось  Время   Не открылось\n", "\nRank   Strategy                        Opened     Time    Failed\n")
             for (i, r) in ranked.enumerated() {
                 let name = r.name.padding(toLength: 30, withPad: " ", startingAt: 0)
                 report += String(format: "%4d.  %@  %2d/%-2d    %5.1fs  ", i + 1, name, r.ok, r.total, r.time) + r.failed.joined(separator: ", ") + "\n"
@@ -671,11 +675,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.refreshMenu()
                 if let best {
                     NSWorkspace.shared.open(reportURL)
-                    self.showInformation("Лучшая стратегия: \(best.name)\nОткрылось \(best.ok) из \(best.total) сайтов. Она уже включена.")
+                    self.showInformation(L("Лучшая стратегия: \(best.name)\nОткрылось \(best.ok) из \(best.total) сайтов. Она уже включена.", "Best strategy: \(best.name)\nOpened \(best.ok) of \(best.total) sites. It is already on."))
                 } else if let problem {
                     self.showError(problem)
                 } else if cancelled {
-                    self.showInformation("Тест остановлен. Возвращена прежняя стратегия.")
+                    self.showInformation(L("Тест остановлен. Возвращена прежняя стратегия.", "Test stopped. Previous strategy restored."))
                 }
             }
         }
@@ -710,10 +714,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     .joined(separator: " ")
                 let result = try self.executePrivileged(command: command + " 2>&1")
                 if result.status != 0 {
-                    failure = result.output.isEmpty ? "Операция не выполнена" : result.output
+                    failure = result.output.isEmpty ? L("Операция не выполнена", "Operation failed") : result.output
                     let diagnostics = self.serviceDiagnostics()
                     if !diagnostics.isEmpty {
-                        failure = (failure ?? "Операция не выполнена") + "\n\n" + diagnostics
+                        failure = (failure ?? L("Операция не выполнена", "Operation failed")) + "\n\n" + diagnostics
                     }
                 }
             } catch {

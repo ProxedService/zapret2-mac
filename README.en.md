@@ -8,7 +8,7 @@ A free macOS menu bar app that restores access to YouTube, Discord and other sit
 It bundles the official [zapret2](https://github.com/bol-van/zapret2) engine and the strategies from
 [zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube). It is not a VPN: traffic goes directly, so there is no speed loss.
 
-**macOS 14 or later, Apple Silicon (M1–M4) and Intel.**
+**macOS 14 or later, Apple Silicon (M1–M4) and Intel. English and Russian interface (follows your macOS language).**
 
 ## Installation
 
@@ -46,8 +46,6 @@ It bundles the official [zapret2](https://github.com/bol-van/zapret2) engine and
 | Version … / update to … | When a new version is out, "update to …" appears here — one click |
 | More apps by PROXED SERVICE… | A page with our other apps and services |
 | Quit | Closes the icon. **The service keeps running** — click "Stop" to turn it off |
-
-(The app interface is currently in Russian; the menu items above are translated for reference.)
 
 ## If a site still does not open
 

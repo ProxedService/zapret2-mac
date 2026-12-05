@@ -69,7 +69,7 @@ fi
 /bin/rm -f "$ERROR_FILE"
 if [ "$WAS_RUNNING" = 1 ]; then
     if ! /bin/sh "$TARGET_APP/Contents/Resources/Payload/install.sh" "$TARGET_APP/Contents/Resources/Payload" "$DATA_ROOT"; then
-        echo 'Приложение обновлено, но не удалось перезапустить Zapret2Mac. Запустите его из меню ещё раз.' > "$ERROR_FILE"
+        echo 'Приложение обновлено, но не удалось перезапустить Zapret2Mac. Запустите его из меню ещё раз. / The app was updated but Zapret2Mac could not restart. Start it again from the menu.' > "$ERROR_FILE"
         /usr/sbin/chown "$USER_UID:$USER_GID" "$ERROR_FILE"
     fi
 fi

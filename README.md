@@ -10,7 +10,7 @@
 Внутри — официальный движок [zapret2](https://github.com/bol-van/zapret2) и стратегии из
 [zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube). Это не VPN: трафик идёт напрямую, скорость не падает.
 
-**macOS 14 и новее, Apple Silicon (M1–M4) и Intel.**
+**macOS 14 и новее, Apple Silicon (M1–M4) и Intel. Интерфейс на русском и английском (по языку macOS).**
 
 ## Установка
 
