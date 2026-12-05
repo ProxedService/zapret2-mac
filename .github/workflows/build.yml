@@ -81,7 +81,9 @@ jobs:
           - zapret2: **${{ steps.up.outputs.z2 }}** (bol-van/zapret2)
           - стратегии и списки: **${{ steps.up.outputs.fs }}** (Flowseal/zapret-discord-youtube)
 
-          Скачайте \`Zapret2Mac-macOS-universal.zip\` ниже. Уже установленная программа обновится сама из меню.
+          Скачайте \`Zapret2Mac-macOS-universal.zip\` ниже. Если программа уже установлена, в её меню появится «обновить до $V» — нажмите, и обновление установится.
+
+          Download \`Zapret2Mac-macOS-universal.zip\` below. If the app is already installed, its menu shows “update to $V” — click it to install the update.
 
           build-key: ${{ steps.up.outputs.key }}
           NOTES
