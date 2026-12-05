@@ -67,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var updateTimer: Timer?
     private var busy = false
     private var checkingForUpdate = false
+    private var lastUpdateCheck = Date.distantPast
     private var updating = false
     private var availableRelease: GitHubRelease?
     private var authorization: AuthorizationRef?
@@ -111,6 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        if Date().timeIntervalSince(lastUpdateCheck) > 300 { checkForUpdate() }
         refreshMenu()
     }
 
@@ -152,6 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.menu = menu
         menu.delegate = self
+        menu.autoenablesItems = false
 
         startStopItem = NSMenuItem(title: "Запустить", action: #selector(toggleService), keyEquivalent: "")
         startStopItem.target = self
@@ -236,7 +239,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         versionItem.isEnabled = availableRelease != nil && !busy && !updating
     }
 
-    // green Z = working, grey Z = off or paused
+    // green Z = working, grey crossed-out Z = off or paused
     private func statusIcon(running: Bool) -> NSImage {
         let color: NSColor = running ? .systemGreen : .systemGray
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
@@ -250,6 +253,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             z.line(to: NSPoint(x: 4, y: 4))
             z.line(to: NSPoint(x: 14, y: 4))
             z.stroke()
+            if !running {
+                let slash = NSBezierPath()
+                slash.lineWidth = 2.4
+                slash.lineCapStyle = .round
+                slash.move(to: NSPoint(x: 3, y: 15))
+                slash.line(to: NSPoint(x: 15, y: 3))
+                slash.stroke()
+            }
             return true
         }
         image.isTemplate = false
@@ -357,6 +368,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if checkingForUpdate || updating { return }
         guard let releaseURL else { return }
         checkingForUpdate = true
+        lastUpdateCheck = Date()
         let url = URL(string: releaseURL.absoluteString + "?t=\(Int(Date().timeIntervalSince1970 * 1000))&per_page=1")!
         var request = URLRequest(url: url, timeoutInterval: 12)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
