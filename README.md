@@ -82,4 +82,4 @@ git clone --branch v2.1 https://github.com/LuaJIT/LuaJIT deps/luajit
 
 ---
 
-Сделано командой [PROXED SERVICE](https://github.com/ProxedK).
+Сделано командой [PROXED SERVICE](https://github.com/ProxedService).
