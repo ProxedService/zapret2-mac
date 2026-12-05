@@ -1,3 +1,5 @@
+<p align="center"><img src="macos/icon/icon-1024.png" width="200" alt="Zapret2Mac"></p>
+
 # Zapret2Mac
 
 Программа для macOS, которая открывает YouTube, Discord и другие сайты, заблокированные провайдером через DPI.
