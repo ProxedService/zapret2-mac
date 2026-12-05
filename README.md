@@ -2,6 +2,10 @@
 
 # Zapret2Mac
 
+**Русский** · [English](README.en.md)
+
+> Free macOS menu bar app that restores YouTube and Discord when an ISP filters them with DPI. Not a VPN. [Read in English →](README.en.md)
+
 Программа для macOS, которая открывает YouTube, Discord и другие сайты, заблокированные провайдером через DPI.
 Внутри — официальный движок [zapret2](https://github.com/bol-van/zapret2) и стратегии из
 [zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube). Это не VPN: трафик идёт напрямую, скорость не падает.
