@@ -40,6 +40,13 @@ OWNER=$(/usr/bin/stat -f %u "$TARGET_APP")
 GROUP=$(/usr/bin/stat -f %g "$TARGET_APP")
 ERROR_FILE="$DATA_ROOT/update-error"
 
+# `lipo -verify_arch` is broken on macOS 27: check the list of CPU types instead
+has_both_archs() {
+    A=" $(/usr/bin/lipo -archs "$1" 2>/dev/null) "
+    case "$A" in *" x86_64 "*) ;; *) return 1 ;; esac
+    case "$A" in *" arm64 "*) ;; *) return 1 ;; esac
+}
+
 reopen() {
     /bin/launchctl asuser "$USER_UID" /usr/bin/sudo -u "#$USER_UID" -H /usr/bin/open "$TARGET_APP"
 }
@@ -52,7 +59,7 @@ if ! /usr/bin/ditto "$NEW_APP" "$TARGET_APP"; then
     exit 1
 fi
 /usr/sbin/chown -R "$OWNER:$GROUP" "$TARGET_APP"
-if ! /usr/bin/codesign --verify --deep --strict "$TARGET_APP" || ! /usr/bin/lipo "$TARGET_APP/Contents/MacOS/Zapret2Mac" -verify_arch x86_64 arm64; then
+if ! /usr/bin/codesign --verify --deep --strict "$TARGET_APP" || ! has_both_archs "$TARGET_APP/Contents/MacOS/Zapret2Mac"; then
     /bin/rm -rf "$TARGET_APP"
     /bin/mv "$BACKUP" "$TARGET_APP"
     reopen

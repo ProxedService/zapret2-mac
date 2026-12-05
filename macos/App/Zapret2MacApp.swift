@@ -473,8 +473,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             throw NSError(domain: "Zapret2Mac.Update", code: 4, userInfo: [NSLocalizedDescriptionKey: "Архив релиза содержит неподходящую версию приложения"])
         }
         try runProcess("/usr/bin/codesign", arguments: ["--verify", "--deep", "--strict", app.path])
+        // `lipo -verify_arch` is broken on macOS 27, so read the list of CPU types instead
         let executable = app.appendingPathComponent("Contents/MacOS/Zapret2Mac")
-        try runProcess("/usr/bin/lipo", arguments: [executable.path, "-verify_arch", "x86_64", "arm64"])
+        let archs = try processOutput("/usr/bin/lipo", arguments: ["-archs", executable.path]).split(separator: " ").map(String.init)
+        guard archs.contains("x86_64"), archs.contains("arm64") else {
+            throw NSError(domain: "Zapret2Mac.Update", code: 5, userInfo: [NSLocalizedDescriptionKey: "Обновление собрано не для всех типов Mac"])
+        }
+    }
+
+    private func processOutput(_ path: String, arguments: [String]) throws -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return (String(data: data, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func runProcess(_ path: String, arguments: [String]) throws {
