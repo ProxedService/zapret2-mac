@@ -24,7 +24,6 @@ for ARCH in arm64 x86_64; do
         "$ROOT/macos/App/Zapret2MacApp.swift" -o "$BUILD/Zapret2Mac-$ARCH"
 done
 lipo -create -output "$APP/Contents/MacOS/Zapret2Mac" "$BUILD/Zapret2Mac-arm64" "$BUILD/Zapret2Mac-x86_64"
-cp "$ROOT/macos/icon/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 sed -e "s|@VERSION@|$VERSION|g" -e "s|@REPO@|$REPO|g" "$ROOT/macos/Info.plist" > "$APP/Contents/Info.plist"
 
 cp "$ROOT"/macos/Payload/* "$P/"

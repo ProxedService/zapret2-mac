@@ -4,8 +4,6 @@
 <dict>
     <key>CFBundleDevelopmentRegion</key>
     <string>ru</string>
-    <key>CFBundleIconFile</key>
-    <string>AppIcon</string>
     <key>CFBundleExecutable</key>
     <string>Zapret2Mac</string>
     <key>CFBundleIdentifier</key>
