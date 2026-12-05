@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let menu = NSMenu()
     private var statusItem: NSStatusItem!
     private var startStopItem = NSMenuItem()
+    private var statusLine = NSMenuItem()
     private var versionItem = NSMenuItem()
     private var strategyItems: [NSMenuItem] = []
     private var testItem = NSMenuItem()
@@ -156,6 +157,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         menu.autoenablesItems = false
 
+        statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+        statusLine.isEnabled = false
+        menu.addItem(statusLine)
+        menu.addItem(.separator())
         startStopItem = NSMenuItem(title: "Запустить", action: #selector(toggleService), keyEquivalent: "")
         startStopItem.target = self
         menu.addItem(startStopItem)
@@ -212,6 +217,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let running = isRunning()
         let paused = !running && serviceState() == "paused"
         startStopItem.title = (running || paused) ? "Остановить" : "Запустить"
+        statusLine.title = running ? "● Работает" : paused ? "◐ Пауза: включён VPN, вернётся сама" : "○ Выключено"
         statusItem.button?.image = statusIcon(running: running)
         statusItem.button?.toolTip = running ? "Zapret2Mac работает"
             : paused ? "Zapret2Mac на паузе: включён VPN" : "Zapret2Mac выключен"
