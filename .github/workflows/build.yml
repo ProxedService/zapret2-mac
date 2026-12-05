@@ -13,7 +13,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['macos/**', 'scripts/**', '.github/workflows/build.yml']
+    paths: ['macos/**', 'scripts/**', 'VERSION', '.github/workflows/build.yml']
 
 permissions:
   contents: write
@@ -35,7 +35,7 @@ jobs:
         run: |
           Z2=$(gh release view -R bol-van/zapret2 --json tagName -q .tagName)
           FS=$(gh release view -R Flowseal/zapret-discord-youtube --json tagName -q .tagName)
-          APP=$(git rev-parse HEAD:macos HEAD:scripts | shasum | cut -c1-10)
+          APP=$(git rev-parse HEAD:macos HEAD:scripts HEAD:VERSION | shasum | cut -c1-10)
           KEY="z2=$Z2 flowseal=$FS app=$APP"
           LAST=$(gh release view -R "$GITHUB_REPOSITORY" --json body -q .body 2>/dev/null | sed -n 's/.*build-key: \(.*\)$/\1/p' | head -1 || true)
           echo "new:  $KEY"
@@ -44,7 +44,11 @@ jobs:
           if [ "$KEY" = "$LAST" ] && [ "${{ inputs.force }}" != "true" ]; then BUILD=no; fi
           {
             echo "z2=$Z2"; echo "fs=$FS"; echo "key=$KEY"; echo "build=$BUILD"
-            echo "version=$(date -u '+%Y.%m%d.%H%M')"
+            # version = <VERSION file>.<next number>, e.g. 1.0.1, 1.0.2 ...
+            BASE=$(tr -d '[:space:]' < VERSION)
+            LAST_N=$(gh release list -R "$GITHUB_REPOSITORY" -L 200 --json tagName -q '.[].tagName' \
+              | sed -n "s/^v${BASE//./\\.}\.\([0-9][0-9]*\)$/\1/p" | sort -n | tail -1)
+            echo "version=$BASE.$(( ${LAST_N:-0} + 1 ))"
           } >> "$GITHUB_OUTPUT"
 
       - name: Get sources

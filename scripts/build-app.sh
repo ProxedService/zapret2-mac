@@ -4,7 +4,7 @@
 #   needs: upstream/zapret2 (official zapret2), upstream/flowseal-win (Flowseal strategies), deps/luajit
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
-VERSION=${1:-$(/bin/date -u '+%Y.%m%d.%H%M')}
+VERSION=${1:-$(tr -d '[:space:]' < "$ROOT/VERSION").0}   # local builds: 1.0.0; GitHub sets the real number
 REPO=${2:-}
 BUILD="$ROOT/build"
 APP="$BUILD/Zapret2Mac.app"
