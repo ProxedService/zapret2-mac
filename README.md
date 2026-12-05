@@ -79,3 +79,7 @@ git clone --branch v2.1 https://github.com/LuaJIT/LuaJIT deps/luajit
 - [Flowseal/zapret-mac-discord-youtube](https://github.com/Flowseal/zapret-mac-discord-youtube) — способ перехвата на macOS и основа приложения (MIT)
 
 Лицензия: MIT.
+
+---
+
+Сделано командой [PROXED SERVICE](https://github.com/ProxedK).
