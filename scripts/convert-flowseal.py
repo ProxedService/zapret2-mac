@@ -162,6 +162,11 @@ def main():
         if l.endswith(".txt"):
             data = open(os.path.join(SRC, "lists", l), "rb").read().replace(b"\r\n", b"\n")
             open(os.path.join(OUT, "default-lists", l), "wb").write(data)
+    # test targets (used by "Тест стратегий" in the app)
+    t = os.path.join(SRC, "utils", "targets.txt")
+    if os.path.exists(t):
+        data = open(t, "rb").read().replace(b"\r\n", b"\n")
+        open(os.path.join(OUT, "targets.txt"), "wb").write(data)
     print(f"converted {len(rows)} strategies")
 
 

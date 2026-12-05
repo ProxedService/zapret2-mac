@@ -34,6 +34,7 @@ cp "$BUILD"/strategies/lua/*.lua "$P/lua/"      # blobs.lua and extras from Flow
 cp "$BUILD"/strategies/bin/*.bin "$P/bin/"
 cp -R "$BUILD/strategies/strategies" "$P/strategies"
 cp "$BUILD/strategies/strategies.tsv" "$P/"
+[ -f "$BUILD/strategies/targets.txt" ] && cp "$BUILD/strategies/targets.txt" "$P/" || cp "$ROOT/macos/targets-default.txt" "$P/targets.txt"
 cp -R "$BUILD/strategies/default-lists" "$P/default-lists"
 cp "$ROOT"/macos/user-lists/*.txt "$P/default-lists/"
 (cd "$ROOT/upstream/flowseal-win" && git describe --tags --always 2>/dev/null || echo unknown) > "$P/strategies-version.txt"

@@ -57,6 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var startStopItem = NSMenuItem()
     private var versionItem = NSMenuItem()
     private var strategyItems: [NSMenuItem] = []
+    private var testItem = NSMenuItem()
+    private var testing = false
+    private var cancelTest = false
+    private var testProgress = ""
     private var ipsetItems: [NSMenuItem] = []
     private var strategies: [Strategy] = []
     private var timer: Timer?
@@ -178,6 +182,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(ipsetRoot)
 
         menu.addItem(.separator())
+        testItem = NSMenuItem(title: "Тест стратегий", action: #selector(testStrategies), keyEquivalent: "")
+        testItem.target = self
+        menu.addItem(testItem)
         let engineItem = NSMenuItem(title: engineTitle, action: nil, keyEquivalent: "")
         engineItem.isEnabled = false
         menu.addItem(engineItem)
@@ -215,7 +222,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.state = item.representedObject as? String == selectedIPSet ? .on : .off
             item.isEnabled = !busy
         }
-        startStopItem.isEnabled = !busy
+        startStopItem.isEnabled = !busy && !testing
+        testItem.title = testing ? (cancelTest ? "Остановка теста…" : "Остановить тест — \(testProgress)") : "Тест стратегий"
+        testItem.isEnabled = !busy && !(testing && cancelTest)
+        for item in strategyItems { item.isEnabled = item.isEnabled && !testing }
         if updating {
             versionItem.title = "Установка обновления.."
         } else if let release = availableRelease {
@@ -488,6 +498,145 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let message = try? String(contentsOf: file, encoding: .utf8), !message.isEmpty else { return }
         try? fileManager.removeItem(at: file)
         showError(message)
+    }
+
+    // MARK: strategy test
+    // The running service picks up a new selected-strategy by itself, so the test needs no password:
+    // switch strategy -> wait until the service restarts with it -> open the test sites -> score.
+
+    private struct TestResult { let id: String; let name: String; let ok: Int; let total: Int; let time: Double; let failed: [String] }
+
+    private func loadTargets() -> [(String, String)] {
+        guard let text = try? String(contentsOf: payloadURL.appendingPathComponent("targets.txt"), encoding: .utf8) else { return [] }
+        return text.split(whereSeparator: \.isNewline).compactMap { raw in
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            guard !line.hasPrefix("#"), let eq = line.firstIndex(of: "=") else { return nil }
+            let key = line[..<eq].trimmingCharacters(in: .whitespaces)
+            let value = line[line.index(after: eq)...].trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+            return value.hasPrefix("https://") || value.hasPrefix("http://") ? (key, value) : nil
+        }
+    }
+
+    private func serviceRestarts() -> Int {
+        guard let text = try? String(contentsOf: URL(fileURLWithPath: serviceRoot + "/zapret.log"), encoding: .utf8) else { return 0 }
+        return text.components(separatedBy: "\n").filter { $0.contains(" running (") }.count
+    }
+
+    /// one HTTPS check with curl: any HTTP answer = the site is reachable
+    private func probe(_ url: String) -> (Bool, Double) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
+        process.arguments = ["-s", "-o", "/dev/null", "-m", "6", "--connect-timeout", "4", "-w", "%{http_code} %{time_total}", url]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        do { try process.run() } catch { return (false, 6) }
+        process.waitUntilExit()
+        let out = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        let parts = out.split(separator: " ")
+        let code = parts.first.map(String.init) ?? "000"
+        let time = parts.count > 1 ? Double(parts[1]) ?? 6 : 6
+        return (code != "000", time)
+    }
+
+    @objc private func testStrategies() {
+        if testing {
+            cancelTest = true
+            refreshMenu()
+            return
+        }
+        guard isRunning() else {
+            showInformation(serviceState() == "paused"
+                ? "Сейчас включён VPN, Zapret2Mac на паузе. Выключите VPN и запустите тест снова."
+                : "Сначала нажмите «Запустить», потом запускайте тест.")
+            return
+        }
+        let targets = loadTargets()
+        guard !targets.isEmpty else { showError("Не найден список сайтов для теста"); return }
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "Тест стратегий"
+        alert.informativeText = "Zapret2Mac по очереди включит все \(strategies.count) стратегий и проверит \(targets.count) сайтов (YouTube, Discord и другие). Это займёт 5–8 минут. Пароль не нужен.\n\nВ конце будет выбрана лучшая стратегия. Повторное нажатие на пункт меню остановит тест."
+        alert.addButton(withTitle: "Запустить")
+        alert.addButton(withTitle: "Отмена")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+
+        let selectedFile = dataRoot.appendingPathComponent("selected-strategy")
+        let original = readState(from: selectedFile)
+        let list = strategies
+        testing = true
+        cancelTest = false
+        testProgress = "0/\(list.count)"
+        refreshMenu()
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            var results: [TestResult] = []
+            var problem: String?
+            for (index, strategy) in list.enumerated() {
+                if self.cancelTest { break }
+                DispatchQueue.main.async {
+                    self.testProgress = "\(index + 1)/\(list.count)"
+                    self.refreshMenu()
+                }
+                let before = self.serviceRestarts()
+                let current = self.readState(from: selectedFile)
+                if current != strategy.id {
+                    try? self.writeState(strategy.id, to: selectedFile)
+                    var applied = false
+                    for _ in 0..<40 {   // up to 20 s
+                        Thread.sleep(forTimeInterval: 0.5)
+                        if self.serviceRestarts() > before { applied = true; break }
+                    }
+                    if !applied {
+                        problem = self.serviceState() == "paused" ? "Включился VPN — тест остановлен." : "Служба не перезапустилась со стратегией \(strategy.name)."
+                        break
+                    }
+                    Thread.sleep(forTimeInterval: 1)
+                }
+                var checks = [(Bool, Double)](repeating: (false, 6), count: targets.count)
+                checks.withUnsafeMutableBufferPointer { buffer in
+                    DispatchQueue.concurrentPerform(iterations: targets.count) { i in
+                        buffer[i] = self.probe(targets[i].1)
+                    }
+                }
+                let failed = zip(targets, checks).filter { !$0.1.0 }.map { $0.0.0 }
+                results.append(TestResult(id: strategy.id, name: strategy.name,
+                                          ok: checks.filter { $0.0 }.count, total: targets.count,
+                                          time: checks.reduce(0) { $0 + $1.1 }, failed: failed))
+            }
+
+            let ranked = results.sorted { $0.ok != $1.ok ? $0.ok > $1.ok : $0.time < $1.time }
+            let cancelled = self.cancelTest
+            let best = (cancelled || problem != nil) ? nil : ranked.first
+            try? self.writeState(best?.id ?? (original.isEmpty ? "general" : original), to: selectedFile)
+
+            var report = "Тест стратегий Zapret2Mac — \(Date())\n"
+            if let best { report += "Лучшая: \(best.name) — открылось \(best.ok) из \(best.total)\n" }
+            if cancelled { report += "Тест остановлен, возвращена прежняя стратегия.\n" }
+            if let problem { report += problem + "\n" }
+            report += "\nМесто  Стратегия                       Открылось  Время   Не открылось\n"
+            for (i, r) in ranked.enumerated() {
+                let name = r.name.padding(toLength: 30, withPad: " ", startingAt: 0)
+                report += String(format: "%4d.  %@  %2d/%-2d    %5.1fs  ", i + 1, name, r.ok, r.total, r.time) + r.failed.joined(separator: ", ") + "\n"
+            }
+            let reportURL = self.dataRoot.appendingPathComponent("strategy-test.txt")
+            try? report.write(to: reportURL, atomically: true, encoding: .utf8)
+
+            DispatchQueue.main.async {
+                self.testing = false
+                self.cancelTest = false
+                self.refreshMenu()
+                if let best {
+                    NSWorkspace.shared.open(reportURL)
+                    self.showInformation("Лучшая стратегия: \(best.name)\nОткрылось \(best.ok) из \(best.total) сайтов. Она уже включена.")
+                } else if let problem {
+                    self.showError(problem)
+                } else if cancelled {
+                    self.showInformation("Тест остановлен. Возвращена прежняя стратегия.")
+                }
+            }
+        }
     }
 
     @objc private func quitApp() {
