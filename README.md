@@ -2,97 +2,97 @@
 
 # Zapret2Mac
 
-**Русский** · [English](README.en.md)
+**English** · [🇷🇺 Русский](README.ru.md)
 
-> Free macOS menu bar app that restores YouTube and Discord when an ISP filters them with DPI. Not a VPN. [Read in English →](README.en.md)
+> 🇷🇺 **Описание на русском языке: [README.ru.md](README.ru.md)**
 
-Программа для macOS, которая открывает YouTube, Discord и другие сайты, заблокированные провайдером через DPI.
-Внутри — официальный движок [zapret2](https://github.com/bol-van/zapret2) и стратегии из
-[zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube). Это не VPN: трафик идёт напрямую, скорость не падает.
+A free macOS menu bar app that restores access to YouTube, Discord and other sites that an ISP slows down or filters with DPI (deep packet inspection).
+It bundles the official [zapret2](https://github.com/bol-van/zapret2) engine and the strategies from
+[zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube). It is not a VPN: traffic goes directly, so there is no speed loss.
 
-**macOS 14 и новее, Apple Silicon (M1–M4) и Intel. Интерфейс на русском и английском (по языку macOS).**
+**macOS 14 or later, Apple Silicon (M1–M4) and Intel. English and Russian interface (follows your macOS language).**
 
-## Установка
+## Installation
 
-1. Скачайте `Zapret2Mac-macOS-universal.zip` из [последнего выпуска](../../releases/latest).
-2. Распакуйте и перенесите `Zapret2Mac.app` в папку «Программы».
-3. Первый запуск: правый клик по приложению → «Открыть» → «Открыть».
-   Если macOS не даёт: «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть».
-4. В верхней строке появится буква **Z**. Нажмите её → «Запустить» → введите пароль от Mac. Всё — дальше программа работает сама.
+1. Download `Zapret2Mac-macOS-universal.zip` from the [latest release](../../releases/latest).
+2. Unzip it and move `Zapret2Mac.app` to the Applications folder.
+3. First launch: right-click the app → Open → Open.
+   If macOS blocks it: System Settings → Privacy & Security → Open Anyway.
+4. A **Z** icon appears in the menu bar. Click it → Start → enter your Mac password. That is it — from now on it runs by itself.
 
-## Как это работает
+## How it works
 
-**Один раз нажали «Запустить» — дальше всё работает само.** Держать программу открытой и что-то включать каждый раз не нужно.
+**Click "Start" once — after that everything runs by itself.** You do not need to keep the app open or turn anything on each time.
 
-1. После «Запустить» Zapret2Mac ставит в macOS небольшую службу (программу, которая работает в фоне без окна). Для этого один раз нужен пароль от Mac.
-2. Служба стартует сама при каждом включении Mac — даже если значок Zapret2Mac в строке меню закрыт. Значок нужен только чтобы видеть состояние и менять настройки.
-3. Служба пропускает через движок zapret2 только трафик к нужным сайтам (YouTube, Discord и сайты из списков). Остальной интернет идёт как обычно, напрямую.
-4. **Включили полный VPN** — служба сама встаёт на паузу и ничего не трогает. **Выключили VPN** — сама продолжает работу. То же при пропаже сети: появится сеть — заработает.
-5. **Если движок вдруг упал**, сторож (отдельный маленький процесс) за долю секунды убирает перехват, чтобы интернет не пропал. Потом macOS сама перезапускает службу.
-6. Выбор стратегии и правки в списках применяются сами за пару секунд — перезапускать ничего не нужно.
+1. After "Start", Zapret2Mac installs a small background service in macOS (a program that runs without a window). This needs your Mac password once.
+2. The service starts automatically every time your Mac starts — even if the Zapret2Mac menu bar icon is closed. The icon is only for seeing the status and changing settings.
+3. The service sends only traffic to the needed sites (YouTube, Discord and sites from the lists) through the zapret2 engine. The rest of your internet goes directly, as usual.
+4. **Turn on a full VPN** and the service pauses by itself and touches nothing. **Turn the VPN off** and it resumes by itself. Same when the network drops: once it is back, the service works again.
+5. **If the engine ever crashes**, a watchdog (a separate tiny process) removes the redirect within a fraction of a second so your internet never goes down. Then macOS restarts the service.
+6. Strategy changes and list edits apply by themselves within a couple of seconds — no restart needed.
 
-**Значок в строке меню:** зелёная **Z** — работает; серая перечёркнутая **Z** — выключено или пауза из-за VPN.
+**Menu bar icon:** green **Z** — working; grey crossed-out **Z** — off, or paused because of a VPN.
 
-## Меню
+## Menu
 
-| Пункт | Что делает |
+| Item | What it does |
 |---|---|
-| ● Работает / ◐ Пауза / ○ Выключено | Состояние сейчас. «Пауза: включён VPN, вернётся сама» — значит, служба ждёт, пока выключат VPN |
-| Запустить / Остановить | Включить или полностью выключить службу. После «Остановить» она не стартует и при включении Mac, пока снова не нажмёте «Запустить» |
-| Выбор стратегии | Способ обхода замедления. У разных провайдеров работают разные стратегии. Применяется сам за пару секунд |
-| Переключить IPSet | `none` — только сайты из списков (по умолчанию, подходит большинству); `loaded` — ещё и диапазоны IP-адресов из списка (помогает голосовым каналам Discord и некоторым играм); `any` — все адреса подряд (крайний вариант, если ничего не помогло) |
-| Тест стратегий | Программа сама по очереди включит все стратегии, проверит YouTube, Discord и другие сайты и оставит лучшую. 5–8 минут, пароль не нужен. Остановили тест — вернётся прежняя стратегия |
-| Движок zapret2: … | Какая версия движка внутри (просто для информации) |
-| Открыть списки | Папка со своими списками сайтов (см. ниже) |
-| Открыть журнал | Журнал службы — пригодится, если что-то не работает |
-| Версия … / обновить до … | Если вышла новая версия, здесь появится «обновить до …» — одно нажатие |
-| Другие программы PROXED SERVICE… | Страница с другими нашими программами и сервисами |
-| Выход | Закрыть значок. **Служба продолжит работать** — чтобы выключить её, нажмите «Остановить» |
+| ● Working / ◐ Paused / ○ Off | Current state. "Paused: VPN is on, will resume" means the service is waiting for the VPN to be turned off |
+| Start / Stop | Turn the service on or off completely. After "Stop" it does not start with your Mac until you click "Start" again |
+| Choose strategy | The method used to get around throttling. Different ISPs need different strategies. Applies by itself in a couple of seconds |
+| Switch IPSet | `none` — only sites from the lists (default, fits most people); `loaded` — also IP ranges from a list (helps Discord voice and some games); `any` — every address (last resort if nothing else helps) |
+| Strategy test | The app tries every strategy, checks YouTube, Discord and other sites, and keeps the best one. 5–8 minutes, no password needed. Stop the test and the previous strategy comes back |
+| zapret2 engine: … | Engine version inside (information only) |
+| Open lists | Folder with your own site lists (see below) |
+| Open log | Service log — useful if something does not work |
+| Version … / update to … | When a new version is out, "update to …" appears here — one click |
+| More apps by PROXED SERVICE… | A page with our other apps and services |
+| Quit | Closes the icon. **The service keeps running** — click "Stop" to turn it off |
 
-## Если сайт не открывается
+## If a site still does not open
 
-1. Меню **Z** → «Тест стратегий» и подождите 5–8 минут. Это решает большинство проблем.
-2. Не помогло — «Выбор стратегии» → попробуйте вручную, например `general (ALT9)` или `general (SIMPLE FAKE)`.
-3. Не открывается конкретный сайт — впишите его в `list-general-user.txt` (см. «Списки»).
-4. Не работает голос в Discord или игра — «Переключить IPSet» → `loaded`.
+1. **Z** menu → Strategy test, and wait 5–8 minutes. This fixes most problems.
+2. Still not working — Choose strategy → try one by hand, for example `general (ALT9)` or `general (SIMPLE FAKE)`.
+3. A specific site does not open — add it to `list-general-user.txt` (see Lists).
+4. Discord voice or a game does not work — Switch IPSet → `loaded`.
 
-## Списки
+## Lists
 
-Меню **Z** → «Открыть списки». Один адрес на строку, сохраните файл — изменения применятся сами.
+**Z** menu → Open lists. One address per line; save the file and changes apply automatically.
 
-| Файл | Что это |
+| File | Purpose |
 |---|---|
-| `list-general-user.txt` | свои сайты, которые нужно открывать (например, `example.com`) |
-| `list-exclude-user.txt` | сайты, которые программа не должна трогать |
-| `bypass-user.txt` | IP или домены, которые программа никогда не трогает: свои VPN-серверы, Telegram-прокси, DNS |
+| `list-general-user.txt` | your own sites that should be unblocked (for example `example.com`) |
+| `list-exclude-user.txt` | sites the app must not touch |
+| `bypass-user.txt` | IPs or domains the app never touches: your VPN servers, Telegram proxies, DNS |
 
-## Совместимость с VPN, прокси и DNS
+## VPN, proxy and DNS compatibility
 
-- Полный VPN включён — пауза, выключен — работа продолжается (см. «Как это работает»).
-- Никогда не трогает трафик внутри Mac (localhost), локальную сеть, VPN-туннели и популярные DNS-серверы (1.1.1.1, 8.8.8.8, Яндекс и др.).
-- Если мешает какому-то прокси или VPN, работающему только для части трафика, — впишите его адрес в `bypass-user.txt`.
+- Full VPN on — paused; off — resumes (see How it works).
+- Never touches local traffic (localhost), the local network, VPN tunnels or popular DNS servers (1.1.1.1, 8.8.8.8, Yandex and others).
+- If it interferes with a proxy or a split-tunnel VPN, add its address to `bypass-user.txt`.
 
-## Обновления
+## Updates
 
-- Программа сама проверяет обновления раз в час и при открытии меню. Новая версия → в меню «обновить до …», одно нажатие.
-- Перед установкой обновление проверяется: контрольная сумма, подпись и сборка под Apple Silicon и Intel.
-- Новые версии собираются сами, когда выходит новый движок zapret2 или новые стратегии Flowseal.
+- The app checks for updates every hour and when you open the menu. New version → "update to …" in the menu, one click.
+- Before installing, the update is verified: checksum, code signature and a build for both Apple Silicon and Intel.
+- New versions are built automatically when a new zapret2 engine or new Flowseal strategies are released.
 
-## Ограничения
+## Limitations
 
-- Только IPv4 (у большинства провайдеров в России IPv6 нет).
-- Режим «YouTube WS» из Windows-сборки не поддерживается: на macOS программа видит только исходящие пакеты.
-- Работает через Wi-Fi и Ethernet; через USB-модем и iPhone-модем — не проверялось.
+- IPv4 only.
+- The "YouTube WS" mode from the Windows build is not supported: on macOS the app sees outgoing packets only.
+- Works over Wi-Fi and Ethernet; USB modems and iPhone tethering have not been tested.
 
-## Как это устроено (для разработчиков)
+## How it works (for developers)
 
-- `macos/zapret2-macos.patch` — маленькая заплатка к zapret2 (около 30 строк): цикл приёма пакетов для macOS.
-- `macos/src/` — перехват через `utun` + `pf route-to`, отправка пакетов через BPF (идея — из
+- `macos/zapret2-macos.patch` — a small patch for zapret2 (about 30 lines): a packet receive loop for macOS.
+- `macos/src/` — capture via `utun` + `pf route-to`, packet injection via BPF (idea from
   [zapret-mac-discord-youtube](https://github.com/Flowseal/zapret-mac-discord-youtube)).
-- `scripts/convert-flowseal.py` — переводит `.bat`-стратегии Flowseal в конфиги для macOS.
-- `scripts/build-app.sh` — собирает приложение; `.github/workflows/build.yml` — автосборка.
+- `scripts/convert-flowseal.py` — converts Flowseal `.bat` strategies into macOS configs.
+- `scripts/build-app.sh` — builds the app; `.github/workflows/build.yml` — CI build.
 
-Локальная сборка:
+Local build:
 
 ```bash
 git clone --branch v1.0.8 https://github.com/bol-van/zapret2 upstream/zapret2
@@ -101,23 +101,23 @@ git clone --branch v2.1 https://github.com/LuaJIT/LuaJIT deps/luajit
 ./scripts/build-app.sh
 ```
 
-## Благодарности и лицензия
+## Credits and license
 
-- [bol-van/zapret2](https://github.com/bol-van/zapret2) — движок (MIT)
-- [Flowseal/zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube) — стратегии и списки
-- [Flowseal/zapret-mac-discord-youtube](https://github.com/Flowseal/zapret-mac-discord-youtube) — способ перехвата на macOS и основа приложения (MIT)
+- [bol-van/zapret2](https://github.com/bol-van/zapret2) — engine (MIT)
+- [Flowseal/zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube) — strategies and lists
+- [Flowseal/zapret-mac-discord-youtube](https://github.com/Flowseal/zapret-mac-discord-youtube) — macOS capture method and app base (MIT)
 
-Лицензия: MIT.
+License: MIT.
 
 ---
 
-## Другие проекты PROXED SERVICE
+## More from PROXED SERVICE
 
-Пригодилась программа? Поставьте ⭐ — так её найдут другие. А ещё у нас есть:
+Found it useful? Give it a ⭐ so others can find it too. We also make:
 
-- ⛊ **PROXED FREEDOM** — интернет без границ: мессенджеры, видео и сайты работают как надо на телефоне, компьютере и ТВ. [Бот](https://t.me/proxed_vpn_bot) · [Сайт](https://web.hotcloud.space)
-- 🪼 **TELEGRAM PROXY** — Telegram снова открывается и работает быстро, подключение в одно нажатие. [Бот](https://t.me/proxed_service_bot) · [Сайт](https://tgpanel.hotcloud.space)
-- 🖥 **PROXED CLEAN TV** — убирает рекламу с телевизора Android TV и Google TV. [Сайт](https://cleantv.hotcloud.space)
-- 🆓 **[GamePing](https://github.com/ProxedService/gameping-mac)** — ещё одна бесплатная программа для Mac.
+- ⛊ **PROXED FREEDOM** — internet without borders: messengers, video and websites just work on your phone, computer and TV. [Bot](https://t.me/proxed_vpn_bot) · [Website](https://web.hotcloud.space)
+- 🪼 **TELEGRAM PROXY** — Telegram opens again and works fast, one tap to connect. [Bot](https://t.me/proxed_service_bot) · [Website](https://tgpanel.hotcloud.space)
+- 🖥 **PROXED CLEAN TV** — removes ads from Android TV and Google TV. [Website](https://cleantv.hotcloud.space)
+- 🆓 **[GamePing](https://github.com/ProxedService/gameping-mac)** — another free Mac app.
 
-Все проекты: [github.com/ProxedService](https://github.com/ProxedService)
+All projects: [github.com/ProxedService](https://github.com/ProxedService)
