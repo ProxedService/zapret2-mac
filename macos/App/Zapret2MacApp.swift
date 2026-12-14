@@ -226,8 +226,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startStopItem.title = (running || paused) ? L("Остановить", "Stop") : L("Запустить", "Start")
         statusLine.title = running ? L("● Работает", "● Working") : paused ? L("◐ Пауза: включён VPN, вернётся сама", "◐ Paused: VPN is on, will resume by itself") : L("○ Выключено", "○ Off")
         statusItem.button?.image = statusIcon(running: running)
-        statusItem.button?.toolTip = running ? L("Zapret2Mac работает", "Zapret2Mac is working")
-            : paused ? L("Zapret2Mac на паузе: включён VPN", "Zapret2Mac is paused: VPN is on") : L("Zapret2Mac выключен", "Zapret2Mac is off")
+        statusItem.button?.toolTip = nil   // no hover hint: the state line in the menu shows it
         let selectedStrategy = readState(from: dataRoot.appendingPathComponent("selected-strategy"))
         for item in strategyItems {
             item.state = item.representedObject as? String == selectedStrategy ? .on : .off
