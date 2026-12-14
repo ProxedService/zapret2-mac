@@ -145,14 +145,24 @@ printf '%s\n' \
   | /sbin/pfctl -a "$ANCHOR" -f - 2>&1 | /usr/bin/grep -v -e ALTQ -e 'flushing of rules' -e 'main ruleset' -e 'pf.conf' -e '^$' || true
 if ! /sbin/pfctl -a "$ANCHOR" -s rules 2>/dev/null | /usr/bin/grep -q route-to; then log "firewall rules not loaded"; exit 1; fi
 # thumbnails: point blocked image hosts to a working YouTube address (see common.sh)
-YT_IP=$(/usr/bin/dig +short +time=2 +tries=2 A www.youtube.com 2>/dev/null | /usr/bin/grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | /usr/bin/head -1 || true)
+YT_IP=$(youtube_ip)
 if [ -n "$YT_IP" ]; then hosts_set "$YT_IP"; log "thumbnails via $YT_IP"; else log "thumbnails: www.youtube.com not resolved"; fi
 log "running ($(/usr/bin/wc -l < "$BYPASS" | /usr/bin/tr -d ' ') bypass entries)"
 state running
 
 # restart when the network changes (other Wi-Fi, cable, router)
+TICK=0
 while kill -0 "$ENGINE_PID" 2>/dev/null; do
     sleep 2
+    # every 10 minutes: refresh the thumbnail address (Google rotates its front ends)
+    TICK=$((TICK + 1))
+    if [ "$TICK" -ge 300 ]; then
+        TICK=0
+        NEW_YT_IP=$(youtube_ip)
+        if [ -n "$NEW_YT_IP" ] && ! /usr/bin/grep -q "^$NEW_YT_IP i.ytimg.com\$" "$HOSTS"; then
+            hosts_set "$NEW_YT_IP"; log "thumbnails via $NEW_YT_IP"
+        fi
+    fi
     CURRENT_IFACE=$(/sbin/route -n get default 2>/dev/null | /usr/bin/awk '/interface:/{print $2; exit}')
     CURRENT_GATEWAY=$(/sbin/route -n get default 2>/dev/null | /usr/bin/awk '/gateway:/{print $2; exit}')
     if [ "$CURRENT_IFACE" != "$PHYSICAL_IFACE" ] || [ "$CURRENT_GATEWAY" != "$GATEWAY" ]; then log "network changed"; exit 1; fi

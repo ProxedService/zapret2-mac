@@ -42,12 +42,18 @@ dns_flush() {
     /usr/bin/killall -HUP mDNSResponder >/dev/null 2>&1 || true
 }
 
+hosts_write() { # $1 = new content file; replaces /etc/hosts in one step (rename)
+    /bin/chmod 644 "$1" && /usr/sbin/chown root:wheel "$1" && /bin/mv -f "$1" "$HOSTS"
+}
+
+hosts_without_block() { # prints /etc/hosts without our block
+    /usr/bin/awk '/^# zapret2mac begin/{s=1;next} /^# zapret2mac end/{s=0;next} !s' "$HOSTS"
+}
+
 hosts_remove_block() {
     /usr/bin/grep -q '^# zapret2mac begin' "$HOSTS" 2>/dev/null || return 1
     HOSTS_TMP=$(/usr/bin/mktemp /private/etc/hosts.zapret2mac.XXXXXX) || return 1
-    if /usr/bin/awk '/^# zapret2mac begin/{s=1;next} /^# zapret2mac end/{s=0;next} !s' "$HOSTS" > "$HOSTS_TMP"; then
-        /bin/cat "$HOSTS_TMP" > "$HOSTS"
-    fi
+    if hosts_without_block > "$HOSTS_TMP" && [ -s "$HOSTS_TMP" ]; then hosts_write "$HOSTS_TMP"; fi
     /bin/rm -f "$HOSTS_TMP"
     return 0
 }
@@ -59,12 +65,19 @@ hosts_clear() {
 
 hosts_set() { # $1 = IPv4 address of a YouTube front end
     printf '%s\n' "$1" | /usr/bin/grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' || return 0
-    hosts_remove_block || true
-    if [ -s "$HOSTS" ] && [ -n "$(/usr/bin/tail -c 1 "$HOSTS")" ]; then echo >> "$HOSTS"; fi
-    {
+    HOSTS_TMP=$(/usr/bin/mktemp /private/etc/hosts.zapret2mac.XXXXXX) || return 0
+    if {
+        hosts_without_block   # awk ends the last line with a newline
         echo '# zapret2mac begin (YouTube thumbnails, removed automatically when Zapret2Mac stops)'
         for N in $HOSTS_NAMES; do printf '%s %s\n' "$1" "$N"; done
         echo '# zapret2mac end'
-    } >> "$HOSTS"
-    dns_flush
+    } > "$HOSTS_TMP" && /usr/bin/grep -q localhost "$HOSTS_TMP"; then
+        hosts_write "$HOSTS_TMP"
+        dns_flush
+    fi
+    /bin/rm -f "$HOSTS_TMP"
+}
+
+youtube_ip() {
+    /usr/bin/dig +short +time=2 +tries=2 A www.youtube.com 2>/dev/null | /usr/bin/grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | /usr/bin/head -1 || true
 }
