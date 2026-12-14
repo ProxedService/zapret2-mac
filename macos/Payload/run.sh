@@ -22,6 +22,7 @@ clear_intercept() {
 cleanup() {
     trap - EXIT INT TERM HUP
     clear_intercept
+    hosts_clear
     if [ -n "$WATCHDOG_PID" ]; then kill "$WATCHDOG_PID" >/dev/null 2>&1 || true; fi
     if [ -n "$ENGINE_PID" ]; then kill "$ENGINE_PID" >/dev/null 2>&1 || true; fi
     if [ -n "$WATCHDOG_PID" ]; then wait "$WATCHDOG_PID" >/dev/null 2>&1 || true; fi
@@ -35,6 +36,7 @@ state() { echo "$1" > "$BASE/state" 2>/dev/null || true; }
 
 trap cleanup EXIT INT TERM HUP
 clear_intercept
+hosts_clear
 /usr/bin/pkill -9 -x $ENGINE >/dev/null 2>&1 || true
 
 # --- network: real interface + router MAC (packets are written straight to the wire)
@@ -142,6 +144,9 @@ printf '%s\n' \
   "pass out quick on $PHYSICAL_IFACE route-to ($UTUN_IF 10.77.80.2) inet proto udp from any to ! <z2bypass> port {$UDP_PORTS} user { >root } no state" \
   | /sbin/pfctl -a "$ANCHOR" -f - 2>&1 | /usr/bin/grep -v -e ALTQ -e 'flushing of rules' -e 'main ruleset' -e 'pf.conf' -e '^$' || true
 if ! /sbin/pfctl -a "$ANCHOR" -s rules 2>/dev/null | /usr/bin/grep -q route-to; then log "firewall rules not loaded"; exit 1; fi
+# thumbnails: point blocked image hosts to a working YouTube address (see common.sh)
+YT_IP=$(/usr/bin/dig +short +time=2 +tries=2 A www.youtube.com 2>/dev/null | /usr/bin/grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | /usr/bin/head -1 || true)
+if [ -n "$YT_IP" ]; then hosts_set "$YT_IP"; log "thumbnails via $YT_IP"; else log "thumbnails: www.youtube.com not resolved"; fi
 log "running ($(/usr/bin/wc -l < "$BYPASS" | /usr/bin/tr -d ' ') bypass entries)"
 state running
 

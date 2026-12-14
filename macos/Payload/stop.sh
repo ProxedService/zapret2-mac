@@ -7,6 +7,7 @@ DIR=$(/usr/bin/dirname "$0")
 /sbin/pfctl -a "$ANCHOR" -F all >/dev/null 2>&1 || true
 /usr/bin/pkill -9 -x $ENGINE >/dev/null 2>&1 || true
 release_pf_token
+hosts_clear
 echo stopped > "$BASE/state" 2>/dev/null || true
 if [ -s "$KEEPINIT_FILE" ]; then
     KEEPINIT=$(/bin/cat "$KEEPINIT_FILE" 2>/dev/null || true)

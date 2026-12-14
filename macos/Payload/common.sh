@@ -29,3 +29,42 @@ release_pf_token() {
         /bin/rm -f "$TOKEN_FILE"
     fi
 }
+
+# YouTube thumbnails (i.ytimg.com and friends) live on Google addresses that are blocked
+# by address, so no strategy helps. The same pictures are served by any YouTube front end,
+# so while zapret runs these names point to the address of www.youtube.com (own block in
+# /etc/hosts, removed when zapret stops or pauses; the user's own lines are never touched).
+HOSTS=/private/etc/hosts
+HOSTS_NAMES='i.ytimg.com i1.ytimg.com i2.ytimg.com i3.ytimg.com i4.ytimg.com i9.ytimg.com s.ytimg.com'
+
+dns_flush() {
+    /usr/bin/dscacheutil -flushcache >/dev/null 2>&1 || true
+    /usr/bin/killall -HUP mDNSResponder >/dev/null 2>&1 || true
+}
+
+hosts_remove_block() {
+    /usr/bin/grep -q '^# zapret2mac begin' "$HOSTS" 2>/dev/null || return 1
+    HOSTS_TMP=$(/usr/bin/mktemp /private/etc/hosts.zapret2mac.XXXXXX) || return 1
+    if /usr/bin/awk '/^# zapret2mac begin/{s=1;next} /^# zapret2mac end/{s=0;next} !s' "$HOSTS" > "$HOSTS_TMP"; then
+        /bin/cat "$HOSTS_TMP" > "$HOSTS"
+    fi
+    /bin/rm -f "$HOSTS_TMP"
+    return 0
+}
+
+hosts_clear() {
+    if hosts_remove_block; then dns_flush; fi
+    return 0
+}
+
+hosts_set() { # $1 = IPv4 address of a YouTube front end
+    printf '%s\n' "$1" | /usr/bin/grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' || return 0
+    hosts_remove_block || true
+    if [ -s "$HOSTS" ] && [ -n "$(/usr/bin/tail -c 1 "$HOSTS")" ]; then echo >> "$HOSTS"; fi
+    {
+        echo '# zapret2mac begin (YouTube thumbnails, removed automatically when Zapret2Mac stops)'
+        for N in $HOSTS_NAMES; do printf '%s %s\n' "$1" "$N"; done
+        echo '# zapret2mac end'
+    } >> "$HOSTS"
+    dns_flush
+}
