@@ -71,6 +71,7 @@ It bundles the official [zapret2](https://github.com/bol-van/zapret2) engine and
 - Full VPN on — paused; off — resumes (see How it works).
 - Never touches local traffic (localhost), the local network, VPN tunnels or popular DNS servers (1.1.1.1, 8.8.8.8, Yandex and others).
 - If it interferes with a proxy or a split-tunnel VPN, add its address to `bypass-user.txt`.
+- YouTube thumbnails: while running, Zapret2Mac adds a marked block (`# zapret2mac begin` … `# zapret2mac end`) to `/etc/hosts` that points `i.ytimg.com` and similar names to a working YouTube address. It is removed on stop or pause. If the Mac lost power while running and Zapret2Mac was then deleted, remove that block by hand: `sudo nano /etc/hosts`.
 
 ## Updates
 
