@@ -25,8 +25,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: macos-15
+  # cheap Linux machine: decide whether there is anything new (Mac machines are often busy)
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.up.outputs.build }}
+      z2: ${{ steps.up.outputs.z2 }}
+      fs: ${{ steps.up.outputs.fs }}
+      key: ${{ steps.up.outputs.key }}
+      version: ${{ steps.up.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -57,34 +64,39 @@ jobs:
             if [ -n "${{ inputs.version }}" ]; then echo "version=${{ inputs.version }}"; else echo "version=$BASE.$(( ${LAST_N:-0} + 1 ))"; fi
           } >> "$GITHUB_OUTPUT"
 
+  # Mac machine only when a new version has to be built
+  build:
+    needs: check
+    if: needs.check.outputs.build == 'yes'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
       - name: Get sources
-        if: steps.up.outputs.build == 'yes'
         run: |
           mkdir -p upstream deps
-          git clone -q --depth 1 --branch "${{ steps.up.outputs.z2 }}" https://github.com/bol-van/zapret2.git upstream/zapret2
-          git clone -q --depth 1 --branch "${{ steps.up.outputs.fs }}" https://github.com/Flowseal/zapret-discord-youtube.git upstream/flowseal-win
+          git clone -q --depth 1 --branch "${{ needs.check.outputs.z2 }}" https://github.com/bol-van/zapret2.git upstream/zapret2
+          git clone -q --depth 1 --branch "${{ needs.check.outputs.fs }}" https://github.com/Flowseal/zapret-discord-youtube.git upstream/flowseal-win
           git clone -q --depth 1 --branch v2.1 https://github.com/LuaJIT/LuaJIT.git deps/luajit
 
       - name: Build
-        if: steps.up.outputs.build == 'yes'
-        run: ./scripts/build-app.sh "${{ steps.up.outputs.version }}" "$GITHUB_REPOSITORY"
+        run: ./scripts/build-app.sh "${{ needs.check.outputs.version }}" "$GITHUB_REPOSITORY"
 
       - name: Publish release
-        if: steps.up.outputs.build == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V="${{ steps.up.outputs.version }}"
+          V="${{ needs.check.outputs.version }}"
           cat > notes.md <<NOTES
           Автоматическая сборка.
 
-          - zapret2: **${{ steps.up.outputs.z2 }}** (bol-van/zapret2)
-          - стратегии и списки: **${{ steps.up.outputs.fs }}** (Flowseal/zapret-discord-youtube)
+          - zapret2: **${{ needs.check.outputs.z2 }}** (bol-van/zapret2)
+          - стратегии и списки: **${{ needs.check.outputs.fs }}** (Flowseal/zapret-discord-youtube)
 
           Скачайте \`Zapret2Mac-macOS-universal.zip\` ниже. Если программа уже установлена, в её меню появится «обновить до $V» — нажмите, и обновление установится.
 
           Download \`Zapret2Mac-macOS-universal.zip\` below. If the app is already installed, its menu shows “update to $V” — click it to install the update.
 
-          build-key: ${{ steps.up.outputs.key }}
+          build-key: ${{ needs.check.outputs.key }}
           NOTES
           gh release create "v$V" dist/Zapret2Mac-macOS-universal.zip --title "Zapret2Mac $V" --notes-file notes.md
