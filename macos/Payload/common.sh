@@ -5,8 +5,6 @@ PLIST=/Library/LaunchDaemons/$LABEL.plist
 ANCHOR=com.apple/zapret2mac
 TOKEN_FILE=/var/run/zapret2mac.pf-token
 KEEPINIT_FILE=/var/db/zapret2mac.keepinit
-UTUN_UNIT=81
-UTUN_IF=utun80
 ENGINE=nfqws2
 DATA_ROOT_PATTERN='/Users/*/Library/Application Support/Zapret2Mac'
 
