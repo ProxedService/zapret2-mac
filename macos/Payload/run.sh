@@ -111,6 +111,17 @@ CONF=/var/run/zapret2mac.conf
 } > "$CONF"
 
 # --- engine
+# Use a free interface. Darwin's control socket unit is the interface index plus one.
+UTUN_INDEX=200
+while [ "$UTUN_INDEX" -le 1023 ] && /sbin/ifconfig "utun$UTUN_INDEX" >/dev/null 2>&1; do
+    UTUN_INDEX=$((UTUN_INDEX + 1))
+done
+if [ "$UTUN_INDEX" -gt 1023 ]; then
+    log "no free utun interface"
+    exit 1
+fi
+UTUN_IF=utun$UTUN_INDEX
+UTUN_UNIT=$((UTUN_INDEX + 1))
 log "start: strategy=$STRATEGY ipset=${IPSET_MODE:-none} iface=$PHYSICAL_IFACE gw=$GATEWAY tcp=$TCP_PORTS udp=$UDP_PORTS"
 : > "$BASE/engine.log"
 cd "$BASE/bin"
@@ -122,12 +133,13 @@ export ZAPRET_UTUN_UNIT=$UTUN_UNIT
 ENGINE_PID=$!
 
 I=0
-while ! /sbin/ifconfig $UTUN_IF >/dev/null 2>&1; do
+while ! /sbin/ifconfig "$UTUN_IF" >/dev/null 2>&1; do
     I=$((I + 1))
     if ! kill -0 "$ENGINE_PID" 2>/dev/null || [ "$I" -gt 100 ]; then log "engine failed, see engine.log"; exit 1; fi
     sleep 0.1
 done
-/sbin/ifconfig $UTUN_IF 10.77.80.1 10.77.80.2 netmask 255.255.255.255 up
+if ! kill -0 "$ENGINE_PID" 2>/dev/null; then log "engine exited during startup"; exit 1; fi
+/sbin/ifconfig "$UTUN_IF" 10.77.80.1 10.77.80.2 netmask 255.255.255.255 up
 "$BASE/watchdog.sh" $$ "$ENGINE_PID" &
 WATCHDOG_PID=$!
 
